@@ -1,130 +1,182 @@
 # TextMorph
 
-TextMorph is a powerful web application designed to automatically detect and replace text within images. Leveraging advanced OCR (Optical Character Recognition) and generative AI, it provides a seamless workflow for translating, correcting, or anonymizing text in visual content.
+TextMorph is an advanced, AI-powered web application designed to seamlessly detect and replace text within images while preserving the original visual style. Whether for translation, anonymization, or content correction, TextMorph leverages state-of-the-art OCR (Optical Character Recognition) and generative in-painting technologies to deliver high-quality results.
 
 ![Application Interface](./public/screenshot.png)
 
-## Features
+## 🚀 Key Features
 
-- **Smart Text Detection**: Uses Google Cloud Vision and Tesseract.js for high-accuracy text identification.
-- **In-Context Replacement**: Generates new text that matches the style, font, and background of the original image using generative in-painting.
-- **Real-time Updates**: Server-Sent Events (SSE) provide live progress updates for long-running processing jobs.
-- **Batch Processing**: Handle multiple images efficiently.
-- **Docker Ready**: Fully containerized for easy deployment.
+-   **Multi-Engine OCR**: Utilizes **Google Cloud Vision API** for high-precision detection and **Tesseract.js** for reliable local fallback.
+-   **Smart In-Painting**: Generates context-aware background replacements to seamlessly blend new text into the image.
+-   **Real-Time Processing**: Built on an event-driven architecture using **Server-Sent Events (SSE)** for live progress tracking.
+-   **Batch Operations**: Efficiently handle multiple images and text regions simultaneously.
+-   **Production Ready**: Fully containerized with **Docker**, scalable via **Redis** queues, and optimized for cloud deployment.
+-   **Interactive UI**: A modern, responsive interface built with **React**, **Tailwind CSS**, and **Framer Motion**.
 
-## Tech Stack
+## 🛠️ Technology Stack
 
-- **Frontend**: Next.js 14, React, Tailwind CSS, Framer Motion
-- **Backend**: Next.js API Routes, Node.js
-- **Services**: Google Cloud Vision API, Tesseract.js, Sharp
-- **Infrastructure**: Redis (Queue), AWS S3 (Storage), Docker
+### Frontend
+-   **Framework**: Next.js 14 (App Router)
+-   **Language**: TypeScript
+-   **Styling**: Tailwind CSS
+-   **Animations**: Framer Motion
+-   **State Management**: React Hooks & Context
 
-## Getting Started
+### Backend
+-   **Runtime**: Node.js (Next.js API Routes)
+-   **Queue System**: Redis (Bull/Custom implementation)
+-   **Storage**: AWS S3 / MinIO
+-   **Image Processing**: Sharp, Canvas
 
-### Prerequisites
+### Worker Service
+-   **Runtime**: Python 3.11
+-   **ML/AI Libraries**: OpenCV, PyTorch (for advanced in-painting checks)
 
-- Node.js >= 20.11.0
-- Docker & Docker Compose (optional, for local services)
-- Google Cloud Project with Vision API enabled
-- AWS S3 Bucket (or MinIO for local dev)
+## 📋 Prerequisites
 
-### Local Development
+Before you begin, ensure you have the following installed:
+-   **Node.js** (v20.11.0 or higher)
+-   **Docker** & **Docker Compose**
+-   **Redis** (for local development without Docker, though Docker is recommended)
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/text-replacer.git
-   cd text-replacer
-   ```
+External Services (Optional for full functionality):
+-   **Google Cloud Project** with Vision API enabled
+-   **AWS Account** with S3 bucket access
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+## 🏁 Getting Started
 
-3. **Configure Environment Variables**
-   Copy the example environment file:
-   ```bash
-   cp env.example .env
-   ```
-   Edit `.env` with your credentials. See [Configuration](#configuration) for details.
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Kishann911/TextMorph.git
+cd TextMorph
+```
 
-4. **Start Local Services (Redis)**
-   ```bash
-   docker-compose up -d redis
-   # If using local python worker:
-   # docker-compose up -d worker
-   ```
+### 2. Environment Configuration
+Create a `.env` file in the root directory:
+```bash
+cp env.example .env
+```
 
-5. **Run Development Server**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) to view the app.
+Update `.env` with your credentials:
+```properties
+# Google Vision API (Optional - falls back to Tesseract)
+GOOGLE_CLOUD_PROJECT_ID=your-project-id
+GOOGLE_APPLICATION_CREDENTIALS=path/to/key.json
 
-## Configuration
+# Storage (S3 Compatible)
+# Set USE_LOCAL_STORAGE=true to skip S3 setup for dev
+USE_LOCAL_STORAGE=false
+S3_REGION=us-east-1
+S3_BUCKET=your-bucket-name
+S3_ACCESS_KEY_ID=your-access-key
+S3_SECRET_ACCESS_KEY=your-secret-key
 
-The application requires the following environment variables.
+# Infrastructure
+REDIS_URL=redis://localhost:6379
+```
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GOOGLE_CLOUD_PROJECT_ID` | GCP Project ID | Yes |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Path to GCP JSON key | Yes |
-| `S3_BUCKET` | AWS S3 Bucket Name | Yes (if not local) |
-| `S3_REGION` | AWS Region (e.g., us-east-1) | Yes (if not local) |
-| `S3_ACCESS_KEY_ID` | AWS Access Key | Yes (if not local) |
-| `S3_SECRET_ACCESS_KEY` | AWS Secret Key | Yes (if not local) |
-| `REDIS_URL` | Redis Connection URL | Yes |
-| `USE_LOCAL_STORAGE` | Set to `true` to store images locally | No (Default: false) |
+### 3. Install Dependencies
+```bash
+npm install
+```
 
-**Note**: For production, ensure `USE_LOCAL_STORAGE` is `false` and proper S3 credentials are provided.
+### 4. Run Locally
+Start the infrastructure services (Redis):
+```bash
+docker-compose up -d redis
+```
 
-## API Documentation
+Start the development server:
+```bash
+npm run dev
+```
+Visit `http://localhost:3000` to access the application.
 
-### 1. Health Check
-- **Endpoint**: `GET /api/health`
-- **Description**: Checks if the API and dependencies are running.
+## 🐳 Docker Deployment
 
-### 2. Upload Image
-- **Endpoint**: `POST /api/upload`
-- **Body**: `FormData` with `image` file.
-- **Response**: `{ success: true, id: "uuid", url: "..." }`
+TextMorph is designed to be fully containerized.
 
-### 3. Detect Text
-- **Endpoint**: `POST /api/detect`
-- **Body**: `{ imageId: "uuid" }`
-- **Response**: `{ jobId: "uuid", status: "processing" }`
+### Build and Run
+```bash
+# Build the image
+docker build -t textmorph .
 
-### 4. Edit Text
-- **Endpoint**: `POST /api/edit`
-- **Body**: `{ imageId: "uuid", replacements: [{ box: [x,y,w,h], text: "New Text" }] }`
-- **Response**: `{ jobId: "uuid" }`
+# Run the container
+docker run -p 3000:3000 --env-file .env textmorph
+```
 
-### 5. Job Status (SSE)
-- **Endpoint**: `GET /api/events/[jobId]`
-- **Description**: Connect to this endpoint to receive real-time updates on processing jobs.
+### Using Docker Compose
+For a full stack startup (App + Redis + Worker):
+```bash
+docker-compose up --build
+```
 
-## Deployment
+## 📚 API Documentation
 
-### Docker Deployment
-1. Build the image:
-   ```bash
-   docker build -t textmorph .
-   ```
-2. Run the container:
-   ```bash
-   docker run -p 3000:3000 --env-file .env textmorph
-   ```
+### `POST /api/upload`
+Uploads an image for processing.
+-   **Body**: `FormData` with `image` file.
+-   **Returns**: `{ success: true, id: "uuid", url: "..." }`
 
-### Vercel Deployment
-1. Push to GitHub/GitLab/Bitbucket.
-2. Import project into Vercel.
-3. Add Environment Variables in Vercel project settings.
-4. Deploy.
+### `POST /api/detect`
+Initiates text detection on an uploaded image.
+-   **Body**: `{ imageId: "uuid", useTesseract: true }`
+-   **Returns**: `{ success: true, boxes: [...], detectTime: 120ms }`
 
-**Note**: Vercel Serverless Functions have execution time limits. For long-running OCR/Generation tasks, consider using the Docker deployment or offloading processing to a separate worker service via a queue (configured via `REDIS_URL`).
+### `POST /api/edit`
+Submit text replacement requests.
+-   **Body**: 
+    ```json
+    {
+      "imageId": "uuid",
+      "edits": [
+        { "id": "box-1", "newText": "Hello World" }
+      ]
+    }
+    ```
+-   **Returns**: `{ success: true, jobId: "uuid" }`
 
-## Troubleshooting
+### `GET /api/events/[jobId]`
+Subscribe to real-time updates for a specific processing job (SSE).
 
-- **Upload Failed**: Check `MAX_FILE_SIZE` in `app/api/upload/route.ts` and your S3 credentials.
-- **Redis Connection Error**: Ensure Redis is running and reachable from the container. Use `REDIS_URL` to configure.
-- **OCR Accuracy Low**: Ensure high-resolution input images.
+### `GET /api/health`
+System health check endpoint.
+-   **Returns**: `{ status: "healthy", services: { redis: "connected", ... } }`
+
+## 🔧 Configuration Reference
+
+| Variable | Description | Default | Required |
+|----------|-------------|---------|----------|
+| `REDIS_URL` | Connection string for Redis queue | `redis://localhost:6379` | Yes |
+| `USE_LOCAL_STORAGE` | Store files in `/public/uploads` instead of S3 | `false` | No |
+| `S3_BUCKET` | AWS S3 Bucket name | - | If `USE_LOCAL_STORAGE=false` |
+| `S3_REGION` | AWS Region | `us-east-1` | If `USE_LOCAL_STORAGE=false` |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to GCP Service Account Key | - | No (Optional) |
+
+## 🤝 Contributing
+
+We welcome contributions! Please follow these steps:
+
+1.  Fork the repository.
+2.  Create a feature branch (`git checkout -b feature/AmazingFeature`).
+3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+4.  Push to the branch (`git push origin feature/AmazingFeature`).
+5.  Open a Pull Request.
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+## 🆘 Troubleshooting
+
+**Redis Connection Error:**
+-   Ensure Docker container is running: `docker ps`
+-   Check connection string in `.env`.
+
+**OCR Low Accuracy:**
+-   Ensure input images are high resolution (at least 300 DPI recommended).
+-   If using Tesseract, ensure the language model is loaded appropriately.
+
+**Upload Failures:**
+-   Check `MAX_FILE_SIZE` limit in `app/api/upload/route.ts`.
+-   Verify S3 permissions or local write permissions for `public/uploads`.
