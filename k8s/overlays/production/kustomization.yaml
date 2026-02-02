@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+namePrefix: prod-
+commonLabels:
+  env: production
+configMapGenerator:
+- name: app-config
+  literals:
+  - NODE_ENV=production
+  - REDIS_URL=redis://prod-redis:6379
+- name: worker-config
+  literals:
+  - REDIS_URL=redis://prod-redis:6379
+patches:
+- patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 5
+  target:
+    kind: Deployment
+    name: textmorph-app
+- patch: |-
+    - op: replace
+      path: /spec/minReplicas
+      value: 2
+  target:
+    kind: HorizontalPodAutoscaler
+    name: textmorph-worker-hpa

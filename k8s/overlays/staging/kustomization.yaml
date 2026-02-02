@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+namePrefix: staging-
+commonLabels:
+  env: staging
+configMapGenerator:
+- name: app-config
+  literals:
+  - NODE_ENV=staging
+  - REDIS_URL=redis://staging-redis:6379
+- name: worker-config
+  literals:
+  - REDIS_URL=redis://staging-redis:6379

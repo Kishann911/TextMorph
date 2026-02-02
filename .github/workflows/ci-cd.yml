@@ -1,0 +1,80 @@
+name: Production CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run Linting
+        run: npm run lint
+        
+      - name: Run Tests
+        run: npm test -- --run
+        
+  build-and-push:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: actions/setup-docker-actions/setup-buildx@v1
+        
+      - name: Login to Container Registry
+        run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+        
+      - name: Build and Push App
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: user/textmorph-app:latest
+          
+      - name: Build and Push Worker
+        uses: docker/build-push-action@v5
+        with:
+          context: ./worker
+          push: true
+          tags: user/textmorph-worker:latest
+
+  deploy-staging:
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Staging Cluster
+        run: |
+          kubectl kustomize k8s/overlays/staging | kubectl apply -f -
+          kubectl rollout status deployment/staging-textmorph-app
+
+  deploy-production:
+    needs: deploy-staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blue-Green Deployment to Production
+        run: |
+          # Simulation of blue-green or canary logic
+          kubectl kustomize k8s/overlays/production | kubectl apply -f -
+          kubectl rollout status deployment/production-textmorph-app

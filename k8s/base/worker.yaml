@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: textmorph-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: textmorph-worker
+  template:
+    metadata:
+      labels:
+        app: textmorph-worker
+    spec:
+      containers:
+      - name: worker
+        image: user/textmorph-worker:latest
+        envFrom:
+        - configMapRef:
+            name: worker-config
+        resources:
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: textmorph-worker-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: textmorph-worker
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70

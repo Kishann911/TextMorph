@@ -1,0 +1,36 @@
+
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Testing
+coverage
+__tests__
+*.test.ts
+*.test.js
+*.spec.ts
+*.spec.js
+
+# Next.js
+.next
+out
+build
+
+# Misc
+.DS_Store
+*.pem
+*.log
+.env
+.env*.local
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Large files
+*.traineddata
